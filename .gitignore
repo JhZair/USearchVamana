@@ -4,3 +4,6 @@ sift/
 *.tar.gz
 bench
 log_*.txt
+*.usearch
+demo
+*.usearch
