@@ -115,11 +115,12 @@ int buscarMedoide()
 	return mejor;
 }
 
-void correr(string etiqueta,bool plano,float alpha,bool medoidePrimero,
+void correr(string etiqueta,bool plano,float alpha,bool medoidePrimero,bool dosPasadas,
             vector<int> &consultas,vector<vector<int> > &vt,ofstream &salida)
 {
 	vamana_plano=plano;
-	vamana_alpha=alpha;
+	// en dos pasadas la primera va con alpha 1 y la segunda con el alpha pedido
+	vamana_alpha=dosPasadas?1.0f:alpha;
 
 	metric_punned_t metric(dim,metric_kind_t::l2sq_k,scalar_kind_t::f32_k);
 	index_dense_config_t cfg(16);
@@ -142,6 +143,8 @@ void correr(string etiqueta,bool plano,float alpha,bool medoidePrimero,
 		indice.add(i,&base[(size_t)i*dim]);
 		if(i%100000==0) cout<<"  insertados "<<i<<endl;
 	}
+
+	if(dosPasadas) indice.segunda_pasada(alpha);
 
 	chrono::high_resolution_clock::time_point t1=chrono::high_resolution_clock::now();
 	double tIndizado=chrono::duration<double>(t1-t0).count();
@@ -197,9 +200,23 @@ int main(int argc,char **argv)
 	ofstream salida(nombreSalida.c_str());
 	salida<<"metodo,n,dim,tiempo_indizado_s,tiempo_consulta_ms,recall\n";
 
-	correr("hnsw",false,1.0f,false,consultas,vt,salida);
-	correr("plano",true,1.0f,false,consultas,vt,salida);
-	correr("vamana",true,1.2f,true,consultas,vt,salida);
+	bool barrido=(argc>=4&&string(argv[3])=="barrido");
+
+	if(barrido){
+		// barrido de alpha para elegir el valor, se corre en el dataset chico
+		float valores[]={1.0f,1.1f,1.2f,1.3f,1.5f};
+		for(int i=0;i<5;i++){
+			char nombre[64];
+			sprintf(nombre,"alpha_%.1f",valores[i]);
+			correr(nombre,true,valores[i],true,true,consultas,vt,salida);
+		}
+	}
+	else{
+		correr("hnsw",false,1.0f,false,false,consultas,vt,salida);
+		correr("plano",true,1.0f,false,false,consultas,vt,salida);
+		correr("vamana_1pasada",true,1.2f,true,false,consultas,vt,salida);
+		correr("vamana_2pasadas",true,1.2f,true,true,consultas,vt,salida);
+	}
 
 	salida.close();
 	cout<<"resultados en "<<nombreSalida<<endl;
