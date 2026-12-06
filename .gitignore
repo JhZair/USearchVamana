@@ -1,0 +1,4 @@
+sift/
+*.fvecs
+*.hdf5
+*.tar.gz

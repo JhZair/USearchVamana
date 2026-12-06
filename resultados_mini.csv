@@ -1,0 +1,4 @@
+metodo,n,dim,tiempo_indizado_s,tiempo_consulta_ms,recall
+hnsw,20000,128,0.302229,0.066247,0.9968
+plano,20000,128,0.267172,0.0618992,0.9992
+vamana,20000,128,0.886396,0.114437,0.9796
